@@ -3,7 +3,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { emailOTP } from "better-auth/plugins";
 import { createVibecodeSDK } from "@vibecodeapp/backend-sdk";
 import { prisma } from "./prisma";
-import { env } from "./env";
+import { env, isEmailAllowed } from "./env";
 
 const vibecode = createVibecodeSDK();
 
@@ -24,6 +24,12 @@ export const auth = betterAuth({
     emailOTP({
       async sendVerificationOTP({ email, otp, type }) {
         if (type !== "sign-in") return;
+        // Seules les adresses de ALLOWED_EMAILS reçoivent un code de connexion.
+        // On ne signale pas l'erreur à l'appelant, pour ne pas révéler quelles adresses sont autorisées.
+        if (!isEmailAllowed(email)) {
+          console.warn(`Code de connexion refusé pour une adresse non autorisée.`);
+          return;
+        }
         await vibecode.email.sendOTP({
           to: email,
           code: String(otp),

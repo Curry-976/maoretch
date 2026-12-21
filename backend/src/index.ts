@@ -2,7 +2,7 @@ import "@vibecodeapp/proxy"; // DO NOT REMOVE OTHERWISE VIBECODE PROXY WILL NOT 
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
-import "./env";
+import { isEmailAllowed } from "./env";
 import { auth } from "./auth";
 import { sellersRouter } from "./routes/sellers";
 import { phonesRouter } from "./routes/phones";
@@ -52,6 +52,19 @@ app.use("*", async (c, next) => {
 
 // Mount auth handler
 app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+
+// Toutes les autres routes /api/* sont réservées aux utilisateurs connectés et autorisés.
+app.use("/api/*", async (c, next) => {
+  if (c.req.path.startsWith("/api/auth/")) return next();
+  const user = c.get("user");
+  if (!user) {
+    return c.json({ error: { message: "Connexion requise", code: "UNAUTHORIZED" } }, 401);
+  }
+  if (!isEmailAllowed(user.email)) {
+    return c.json({ error: { message: "Accès refusé", code: "FORBIDDEN" } }, 403);
+  }
+  await next();
+});
 
 // Health check
 app.get("/health", (c) => c.json({ status: "ok" }));
