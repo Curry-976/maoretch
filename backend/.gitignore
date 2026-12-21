@@ -36,3 +36,9 @@ studio.log
 
 # Prisma generated files (bunx prisma generate)
 /generated/prisma
+# Secrets et base de données locale : ne jamais versionner
+.env
+.env.production
+prisma/**/*.db
+prisma/**/*.db-shm
+prisma/**/*.db-wal

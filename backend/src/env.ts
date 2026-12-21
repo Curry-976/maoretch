@@ -6,6 +6,10 @@ const envSchema = z.object({
   DATABASE_URL: z.string().default("file:./prisma/dev.db"),
   BETTER_AUTH_SECRET: z.string().min(1, "BETTER_AUTH_SECRET is required"),
   BACKEND_URL: z.string().default("http://localhost:3000"),
+  // Adresses e-mail autorisées à se connecter au CRM, séparées par des virgules.
+  // Exemple : "fahel@maoretech.fr,associe@maoretech.fr"
+  // Vide = personne ne peut se connecter (sécurité par défaut).
+  ALLOWED_EMAILS: z.string().optional().default(""),
 });
 
 function validateEnv() {
@@ -26,6 +30,20 @@ function validateEnv() {
 }
 
 export const env = validateEnv();
+
+const allowedEmails = new Set(
+  env.ALLOWED_EMAILS.split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+);
+
+if (allowedEmails.size === 0) {
+  console.warn("⚠️  ALLOWED_EMAILS est vide : aucune connexion au CRM ne sera acceptée.");
+}
+
+export function isEmailAllowed(email: string | null | undefined): boolean {
+  return !!email && allowedEmails.has(email.trim().toLowerCase());
+}
 export type Env = z.infer<typeof envSchema>;
 
 declare global {
